@@ -132,6 +132,7 @@ Only with `TARS_AGENT_TOKEN` set ([agent.md](agent.md)).
 | Tool | What it does |
 |---|---|
 | `database_query` | One read-only `SELECT` (or `WITH … SELECT`) over the bot's SQLite: at most 100 rows, text cells cut at 2000 characters, 30 s deadline. `messages` uses `timestamp`, not `created_at`; reactions are JSON — `json_extract(reactions, '$."👍"')`. |
+| `owner_chats_read` | The owner's own private chats with other people, received through Telegram Business: the chat list, one chat, or a text search. Works only in a turn where every message is the owner's, in his DM with the bot (checked in code). Read only. See [deployment.md](deployment.md#the-owners-chats-telegram-business). |
 | `database_get_recent_messages` | The latest messages in both directions, oldest first, as TSV. `limit` 20 (max 100); `chat_id` and `before_message_id` page back. |
 | `time_now` | The current time in UTC and in the host's timezone. |
 | `tool_list` | The tars tools currently available, with their exact `mcp__tars__<name>`. |

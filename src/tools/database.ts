@@ -5,7 +5,7 @@ import { fetchRecentMessages } from '../db/messages.ts';
 import { capText, type QueryOutcome } from '../db/query.ts';
 import { defineTool, type Tool } from '../mcp/tool.ts';
 
-const tsv = (rows: (string | number)[][]) => rows.map((row) => row.join('\t')).join('\n');
+export const tsv = (rows: (string | number)[][]) => rows.map((row) => row.join('\t')).join('\n');
 
 /** `database_query`: model-written SQL, run by `query` (read-only, off the event loop). */
 export function databaseQueryTool(query: (sql: string) => Promise<QueryOutcome>): Tool {

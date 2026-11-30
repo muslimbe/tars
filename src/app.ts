@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Bot, Transformer } from 'grammy';
@@ -14,6 +14,7 @@ import { writeMcpConfig } from './claude/mcpconfig.ts';
 import { loadSessionId, spawnDescription, spawnSpec } from './claude/spec.ts';
 import { ClaudeWorker } from './claude/worker.ts';
 import type { Config } from './config.ts';
+import { openBusinessDatabase } from './db/business.ts';
 import { type Db, openDatabase } from './db/database.ts';
 import { takeUnconsumedInbound } from './db/messages.ts';
 import { insertToolCall, pruneToolCalls } from './db/toolcalls.ts';
@@ -32,10 +33,12 @@ import { InstructionsStore } from './stores/instructions.ts';
 import { ReminderLoop } from './scheduler/loop.ts';
 import { prepareReminders } from './scheduler/seed.ts';
 import { MemoryStore, renderMemoryIndex } from './stores/memory.ts';
+import { pruneOldFiles } from './stores/prune.ts';
 import { RenderStore } from './stores/renders.ts';
 import { renderSkillsIndex, SkillsStore } from './stores/skills.ts';
 import { attachmentIngest, downloadFile } from './telegram/attachments.ts';
 import { createBot } from './telegram/bot.ts';
+import { BusinessInbox } from './telegram/business.ts';
 import { createCommands, registerCommandMenu } from './telegram/commands.ts';
 import { createAccessUi } from './telegram/commands/access-ui.ts';
 import { type CommandHandler, Dispatcher } from './telegram/dispatcher.ts';
@@ -71,6 +74,8 @@ interface Stores {
 /** The parts that exist once `start()` has run. */
 interface Running {
   db: Db;
+  /** The owner's Telegram Business chats: a file of its own, out of `database_query`'s reach. */
+  businessDb: Db;
   bot: Bot;
   plugins: Plugins;
   stores: Stores;
@@ -119,11 +124,14 @@ export class App {
     prepareReminders(r.db, this.config, this.log);
     r.bot = createBot(this.config.telegramBotToken, { network: this.o.telegram, botInfo: this.o.botInfo });
     await r.bot.init();
+    // Before the dispatcher's handlers, so Business messages never reach them.
+    r.businessDb = openBusinessDatabase(this.config.businessDbPath, this.log.child('db'));
+    new BusinessInbox({ bot: r.bot, db: r.businessDb, ownerIds: this.config.ownerIds, log: this.log.child('business') });
     const browserLog = this.log.child('browser');
     r.browser = new BrowserManager({ headless: this.config.browserHeadless, log: browserLog });
     r.browserSession = new BrowserSession({ manager: r.browser, log: browserLog });
     r.approval = this.config.agentToken ? new AgentApproval({ api: r.bot.api, db: r.db, ...this.config, log: this.log.child('agents') }) : undefined;
-    r.mcp = await this.startMcp(r.db, r.bot, r.plugins, { ...r.stores, browser: r.browser, browserSession: r.browserSession, approval: r.approval });
+    r.mcp = await this.startMcp(r.db, r.bot, r.plugins, { ...r.stores, browser: r.browser, browserSession: r.browserSession, approval: r.approval, businessDb: r.businessDb });
     // Warm Chromium in the background; a failure is logged and the first use retries.
     void r.browser.warm();
     r.worker = await this.startWorker(r.plugins, r.mcp, r.stores);
@@ -164,7 +172,7 @@ export class App {
 
   /** Tear down in reverse order of `start()`; a failing step is logged and the rest still run. */
   async stop(): Promise<void> {
-    const { bot, engine, worker, mcp, browserSession, browser, db, reminders, agentServer } = this.running;
+    const { bot, engine, worker, mcp, browserSession, browser, db, businessDb, reminders, agentServer } = this.running;
     const steps = [
       () => this.ownerAlerts?.flush(),
       () => agentServer?.stop(),
@@ -176,6 +184,7 @@ export class App {
       () => browserSession?.close(),
       () => browser?.close(),
       () => db?.close(),
+      () => businessDb?.close(),
     ];
     for (const step of steps) {
       try {
@@ -214,8 +223,8 @@ export class App {
     };
   }
 
-  private async startMcp(db: Db, bot: Bot, plugins: Plugins, services: Stores & Pick<Running, 'browser' | 'browserSession' | 'approval'>): Promise<McpHttpServer> {
-    const { approval, ...stores } = services;
+  private async startMcp(db: Db, bot: Bot, plugins: Plugins, services: Stores & Pick<Running, 'browser' | 'browserSession' | 'approval' | 'businessDb'>): Promise<McpHttpServer> {
+    const { approval, businessDb, ...stores } = services;
     const toolCtx = {
       api: bot.api,
       me: () => bot.botInfo,
@@ -223,6 +232,7 @@ export class App {
       dbPath: this.config.dbPath,
       ...stores,
       agents: approval && { db, approval },
+      ownerChats: { db: businessDb, ownerIds: this.config.ownerIds, askers: () => this.running.engine?.askers ?? [] },
       chatTitles: this.chatTitles,
       transcript: this.transcript,
       log: this.log.child('tools'),
@@ -317,7 +327,7 @@ export class App {
       let live = false;
       const polling = bot.start({
         drop_pending_updates: true,
-        allowed_updates: ['message', 'edited_message', 'message_reaction', 'callback_query'],
+        allowed_updates: ['message', 'edited_message', 'message_reaction', 'callback_query', 'business_connection', 'business_message', 'edited_business_message', 'deleted_business_messages'],
         timeout: 10,
         onStart: () => {
           live = true;
@@ -331,15 +341,6 @@ export class App {
         this.o.onFatal('telegram polling failed');
       });
     });
-  }
-}
-
-/** Delete the files in `dir` untouched for 30 days: raw captures and renders would otherwise pile up forever. */
-function pruneOldFiles(dir: string): void {
-  const cutoff = Date.now() - 30 * 86_400_000;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isFile() && statSync(path).mtimeMs < cutoff) rmSync(path);
   }
 }
 

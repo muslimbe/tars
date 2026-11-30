@@ -181,6 +181,15 @@ Tool groups, external MCPs and what to hide: see [tools.md](tools.md#pluginsjson
 
 Turn off "Allow groups" if strangers shouldn't add the bot to groups, and turn on "Bot to bot communication" if it should see other bots' messages. With privacy mode on (the default), Telegram delivers only group messages that mention or reply to the bot; turn it off for `TARS_GROUP_MESSAGES` to see the rest.
 
+### The owner's chats (Telegram Business)
+
+With Telegram Premium, the owner can let the bot read his own private chats:
+
+1. In BotFather: `/mybots` → the bot → **Bot Settings** → **Business Mode** → **Turn on**.
+2. In Telegram: **Settings** → **Telegram Business** → **Chat Automation** (Secretary Mode), add the bot, and pick the chats.
+
+tars stores what arrives in `data/business.db`, apart from `tars.db`, so `database_query` can't reach it. It only records: nothing starts a turn or replies. The owner reads it by asking the bot in his DM ("what did Aziz write today?"), through `owner_chats_read`. Only private chats arrive, and only messages sent after the bot was connected. A connection made by anyone but an owner account is ignored.
+
 ## On a server
 
 Any VPS with Docker works (Hetzner, Contabo, DigitalOcean, …). Once:

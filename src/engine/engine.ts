@@ -41,6 +41,8 @@ interface Turn {
   activeChats: Set<number>;
   /** Per waiting chat, its latest human message: where rescued text threads, what owner alerts link. */
   replyTargets: Map<number, ChatMessage>;
+  /** Every human message this turn has seen, injected ones included: whose words the model is acting on. */
+  askers: ChatMessage[];
   startedAt: number;
   consumed: MessageKey[];
   hadRestoredContext: boolean;
@@ -95,6 +97,9 @@ export class Engine {
   get replyTargets(): ReadonlyMap<number, ChatMessage> {
     return this.turn.replyTargets;
   }
+
+  /** The human messages of the current turn, injected ones included; empty for a reminder's turn. */
+  get askers(): readonly ChatMessage[] { return this.turn.askers; }
 
   async submit(msg: ChatMessage, hooks: TurnHooks = {}): Promise<void> {
     this.pending.push(msg);
@@ -176,11 +181,18 @@ export class Engine {
     if (!this.processing || !this.pending.length) return;
     const hooks = this.pendingHooks;
     const batch = this.takePending();
-    this.turn.awaitingReply ||= humans(batch).length > 0;
+    this.joinTurn(batch);
     if (!(await this.o.worker.inject(formatBatch(batch, this.history)))) return this.requeue(batch, hooks);
     this.markConsumed(batch);
     // The dispatcher already showed typing for the human messages; reminders get none.
     this.logHotPath('inject', batch, new Set(batch.map((m) => m.chatId)));
+  }
+
+  /** Messages that join the running turn: their senders wait on it, and the model acts on their words. */
+  private joinTurn(batch: readonly ChatMessage[]): void {
+    const people = humans(batch);
+    this.turn.askers.push(...people);
+    this.turn.awaitingReply ||= people.length > 0;
   }
 
   /** The turn ended before an injection landed: keep the batch for the next turn. */
@@ -300,7 +312,7 @@ export class Engine {
   private async continueAfterHeartbeat(): Promise<void> {
     this.turn.heartbeats++;
     const batch = this.takePending();
-    this.turn.awaitingReply ||= humans(batch).length > 0;
+    this.joinTurn(batch);
     await this.sendTurn(batch.length ? formatBatch(batch, this.history) : HEARTBEAT_NUDGE, batch);
   }
 
@@ -358,6 +370,7 @@ function newTurn(batch: readonly ChatMessage[]): Turn {
   return {
     activeChats: new Set(people.map((m) => m.chatId)),
     replyTargets: new Map(people.map((m) => [m.chatId, m] as const)),
+    askers: people,
     startedAt: performance.now(),
     consumed: [],
     hadRestoredContext: false,

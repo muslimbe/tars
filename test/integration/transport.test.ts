@@ -20,12 +20,12 @@ async function started(): Promise<TestApp> {
 const stdin = (t: TestApp) => t.claudeLog().filter((e) => e.kind === 'stdin').map((e) => e.line ?? '');
 
 describe('Telegram transport', () => {
-  it('drops the backlog and long-polls for the four update types only', async () => {
+  it('drops the backlog and long-polls for the update types it handles only', async () => {
     const t = await started();
     expect(t.telegram.calls.find((c) => c.method === 'deleteWebhook')?.payload).toEqual({ drop_pending_updates: true });
     expect(t.telegram.calls.find((c) => c.method === 'getUpdates')?.payload).toMatchObject({
       timeout: 10,
-      allowed_updates: ['message', 'edited_message', 'message_reaction', 'callback_query'],
+      allowed_updates: ['message', 'edited_message', 'message_reaction', 'callback_query', 'business_connection', 'business_message', 'edited_business_message', 'deleted_business_messages'],
     });
   });
 

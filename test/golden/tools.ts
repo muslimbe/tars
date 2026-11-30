@@ -5,6 +5,7 @@ import { expect } from 'vitest';
 
 import { BrowserManager } from '../../src/browser/manager.ts';
 import { BrowserSession } from '../../src/browser/session.ts';
+import { openBusinessDatabase } from '../../src/db/business.ts';
 import { openDatabase } from '../../src/db/database.ts';
 import { Transcript } from '../../src/log/transcript.ts';
 import { inputSchema } from '../../src/mcp/schema.ts';
@@ -48,6 +49,7 @@ export function goldenRegistry(disabled: string[] = []) {
     api: bot.api,
     me: () => fake.botInfo,
     db: openDatabase(join(dir, 'h.db'), log),
+    ownerChats: { db: openBusinessDatabase(join(dir, 'b.db'), log), ownerIds: [1], askers: () => [] },
     dbPath: join(dir, 'h.db'),
     memory: new MemoryStore(join(dir, 'memories')),
     skills: new SkillsStore(join(dir, 'skills')),
