@@ -11,6 +11,7 @@ import type { ToolContext } from './context.ts';
 import { databaseQueryTool, recentMessagesTool } from './database.ts';
 import { instructionAppendTool, instructionReadTool, instructionRewriteTool } from './instructions.ts';
 import { toolListTool } from './list.ts';
+import { ownerChatsTool } from './owner-chats.ts';
 import { memoryAppendTool, memoryListTool, memoryReadTool, memorySearchTool, memoryWriteTool } from './memory.ts';
 import { reminderCancelTool, reminderListTool, reminderSetTool } from './reminders.ts';
 import { renderHtmlTool, renderLatexTool } from './render.ts';
@@ -82,6 +83,7 @@ function dataTools(ctx: ToolContext): Tool[] {
   return [
     recentMessagesTool(ctx.db),
     databaseQueryTool((sql) => queryReadOnly(ctx.dbPath, sql)),
+    ownerChatsTool(ctx.ownerChats),
     instructionAppendTool(ctx.instructions),
     instructionReadTool(ctx.instructions),
     instructionRewriteTool(ctx.instructions),

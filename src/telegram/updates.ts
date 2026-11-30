@@ -43,7 +43,7 @@ function replyOf(msg: Message): { id?: number; text?: string; flags: Set<InputFl
  * Normalise first, then scrub: a key split by zero-width characters or typed
  * in fullwidth only looks like a key after normalisation.
  */
-function clean(raw: string | undefined): { text: string; flags: Set<InputFlag> } {
+export function clean(raw: string | undefined): { text: string; flags: Set<InputFlag> } {
   if (!raw) return { text: '', flags: new Set() };
   const { text, flags } = normalizeInbound(raw);
   return { text: scrub(text), flags };

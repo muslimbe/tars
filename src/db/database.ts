@@ -14,16 +14,16 @@ export const sqliteTime = (date: Date) => date.toISOString().slice(0, 19).replac
 
 /**
  * Open (creating if needed) the SQLite file, enable WAL and foreign keys, and
- * apply pending `migrations/NNN_*.sql` in order, each in one transaction.
+ * apply pending `NNN_*.sql` files from `dir` in order, each in one transaction.
  */
-export function openDatabase(path: string, log: Logger): Db {
+export function openDatabase(path: string, log: Logger, dir: URL = MIGRATIONS_DIR): Db {
   mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations ( version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)');
   const applied = new Set(db.prepare('SELECT version FROM schema_migrations').pluck().all() as number[]);
-  for (const { version, name, sql } of migrations()) {
+  for (const { version, name, sql } of migrations(dir)) {
     if (applied.has(version)) continue;
     log.info(`applying migration ${name}`);
     db.transaction(() => {
@@ -40,11 +40,11 @@ export function openDatabase(path: string, log: Logger): Db {
  */
 export const openReadOnly = (path: string): Db => new Database(path, { readonly: true, fileMustExist: true });
 
-function migrations(): { version: number; name: string; sql: string }[] {
-  return readdirSync(MIGRATIONS_DIR)
+function migrations(dir: URL): { version: number; name: string; sql: string }[] {
+  return readdirSync(dir)
     .flatMap((name) => {
       const match = /^(\d+)_.+\.sql$/.exec(name);
-      return match ? [{ version: Number(match[1]), name, sql: readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8') }] : [];
+      return match ? [{ version: Number(match[1]), name, sql: readFileSync(new URL(name, dir), 'utf8') }] : [];
     })
     .sort((a, b) => a.version - b.version);
 }

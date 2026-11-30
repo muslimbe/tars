@@ -87,6 +87,20 @@ describe('engine: batching and turns', () => {
     expect(t.worker.sent).toHaveLength(1);
   });
 
+  it("counts an injected message among the turn's askers, so a tool sees every sender", async () => {
+    const t = setup();
+    await startTurn(t, msg('first'));
+    expect(t.engine.askers.map((m) => m.chatId)).toEqual([111]);
+    await t.engine.submit(msg('follow-up', 222));
+    expect(t.engine.askers.map((m) => m.chatId)).toEqual([111, 222]);
+  });
+
+  it('a reminder turn has no askers', async () => {
+    const t = setup();
+    await startTurn(t, reminder('ping'));
+    expect(t.engine.askers).toEqual([]);
+  });
+
   it('marks messages consumed on send and processed only on a clean finish', async () => {
     const t = setup();
     let fired = 0;

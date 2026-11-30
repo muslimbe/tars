@@ -41,6 +41,8 @@ export interface Config {
   logLevel: Level;
   logTranscript: 'compact' | 'full';
   dbPath: string;
+  /** The owner's Telegram Business chats, apart from tars.db. */
+  businessDbPath: string;
   sessionIdPath: string;
   ccLogsDir: string;
   attachmentsDir: string;
@@ -226,6 +228,7 @@ function paths(e: z.infer<typeof ENV>, cwd: string) {
   return {
     dataDir,
     dbPath: resolve(dataDir, 'tars.db'),
+    businessDbPath: resolve(dataDir, 'business.db'),
     sessionIdPath: resolve(dataDir, 'session_id'),
     ccLogsDir: resolve(dataDir, 'cc_logs'),
     attachmentsDir: resolve(dataDir, 'attachments'),
