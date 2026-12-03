@@ -1,5 +1,5 @@
 import type { Bot, Context } from 'grammy';
-import type { Message, Update, UserFromGetMe } from 'grammy/types';
+import type { Message, Update, BotFullInfo } from 'grammy/types';
 
 import type { Config } from '../config.ts';
 import type { Db } from '../db/database.ts';
@@ -72,14 +72,15 @@ export class Dispatcher {
   private async route(ctx: Context): Promise<void> {
     const msg = ctx.message ?? ctx.editedMessage;
     if (!msg) return;
-    const command = commandOf(msg, ctx.me.username);
+    // Every bot has a username; the type leaves it optional.
+    const command = commandOf(msg, ctx.me.username ?? '');
     if (command && (await this.o.commands(ctx, command))) return;
     // Edits that still carry content re-enter as messages (backlog P13).
     if (hasContent(msg)) return this.onMessage(ctx.update, msg, ctx.me);
     if (ctx.editedMessage) this.onEdited(msg);
   }
 
-  private async onMessage(update: Update, msg: Message, me: UserFromGetMe): Promise<void> {
+  private async onMessage(update: Update, msg: Message, me: BotFullInfo): Promise<void> {
     const receivedAt = performance.now();
     const cm = toChatMessage(update, msg);
     if (!cm) return;
@@ -136,14 +137,14 @@ export class Dispatcher {
   }
 
   /** Marks who a group message is for; false when `TARS_GROUP_MESSAGES=addressed` drops it. */
-  private addressed(cm: ChatMessage, msg: Message, me: UserFromGetMe): boolean {
+  private addressed(cm: ChatMessage, msg: Message, me: BotFullInfo): boolean {
     if (msg.chat.type === 'private') return true;
     cm.audience = this.audience(msg, me);
     return cm.audience !== 'none' || this.o.config.groupMessages === 'all';
   }
 
   /** Who a group message is for; the people are the owner's accounts and `TARS_GROUP_ADDRESSEES`. */
-  private audience(msg: Message, me: UserFromGetMe): Audience {
+  private audience(msg: Message, me: BotFullInfo): Audience {
     const people = [...this.o.config.ownerIds, ...this.o.config.groupAddressees].map((id) => ({ id, username: latestUsername(this.o.db, id) }));
     return audienceOf(msg, { botId: me.id, botUsername: me.username, people });
   }

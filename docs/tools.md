@@ -22,6 +22,7 @@ Always on, served by the local MCP server as `mcp__tars__<name>`. Each is a fact
 | `render_html` | Render HTML to a PNG in `data/renders/` with headless Chromium — for tables, charts and diffs Markdown can't hold. No network: inline any CSS/JS. |
 | `render_latex` | Render a LaTeX expression (without `$$`) to a PNG via KaTeX, loaded from `cdn.jsdelivr.net` only. |
 | `telegram_send_photo` | Send a PNG from `data/renders/` as a Telegram photo; pairs with the render and browser tools. |
+| `telegram_send_widget` | Send an interactive widget: a small HTML page that runs inside the message (private chats only, no network, 4 KB compressed). The `widgets` skill says how to write one. |
 
 ### Browser
 

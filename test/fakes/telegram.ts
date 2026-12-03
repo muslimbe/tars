@@ -1,5 +1,5 @@
 import type { Transformer } from 'grammy';
-import type { Update, UserFromGetMe } from 'grammy/types';
+import type { Update, BotFullInfo } from 'grammy/types';
 
 import { until } from '../helpers/wait.ts';
 
@@ -21,7 +21,7 @@ interface Person {
  */
 export class FakeTelegram {
   readonly calls: ApiCall[] = [];
-  readonly botInfo: UserFromGetMe = {
+  readonly botInfo: BotFullInfo = {
     id: 999,
     is_bot: true,
     first_name: 'Tars',
@@ -33,7 +33,7 @@ export class FakeTelegram {
     has_main_web_app: false,
     has_topics_enabled: false,
     allows_users_to_create_topics: false,
-  } as UserFromGetMe;
+  } as BotFullInfo;
   private readonly queue: Update[] = [];
   /** Per method, the next calls' outcomes: a failure, or undefined to let that call through. */
   private readonly failures = new Map<string, ({ error_code: number; description: string } | undefined)[]>();
@@ -108,6 +108,7 @@ export class FakeTelegram {
         return { message_id: ++this.messageId, date, chat, text: payload.text, from: this.botInfo };
       case 'sendPhoto':
       case 'sendDocument':
+      case 'sendWidget':
         return { message_id: ++this.messageId, date, chat, from: this.botInfo };
       case 'sendPoll': {
         const options = (payload.options as { text: string }[]).map((o) => ({ text: o.text, voter_count: 0 }));

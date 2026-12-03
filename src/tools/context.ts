@@ -1,5 +1,5 @@
 import type { Api } from 'grammy';
-import type { UserFromGetMe } from 'grammy/types';
+import type { BotFullInfo } from 'grammy/types';
 
 import type { AgentTaskDeps } from './agents.ts';
 import type { OwnerChatsDeps } from './owner-chats.ts';
@@ -18,7 +18,7 @@ import type { SkillsStore } from '../stores/skills.ts';
 export interface ToolContext {
   api: Api;
   /** The bot's own identity, known once the bot has initialised. */
-  me(): UserFromGetMe;
+  me(): BotFullInfo;
   db: Db;
   /** The SQLite file; `database_query` opens its own read-only connection on it in a worker thread. */
   dbPath: string;

@@ -12,7 +12,7 @@ export interface Addressee {
 /** Who a group message can be meant for: the bot, the owner and `TARS_GROUP_ADDRESSEES`. */
 export interface Addressees {
   botId: number;
-  botUsername: string;
+  botUsername: string | undefined;
   people: readonly Addressee[];
 }
 

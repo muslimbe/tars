@@ -1095,6 +1095,61 @@
       }
     },
     {
+      "name": "telegram_send_widget",
+      "description": "Send an interactive widget — a small self-contained HTML/CSS/JS page that runs inside the message (tap-to-expand lists, tabs, charts, checklists). Private chats only. It runs sandboxed: no network, no forms or inputs, no external scripts, fonts or images; all data goes inside the HTML. Read the `widgets` skill before writing one. Limits: 32768 bytes, 4096 bytes after zlib compression — the tool reports both sizes when over. For a static picture use render_html + telegram_send_photo instead.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "chat_id": {
+            "type": "integer",
+            "description": "Numeric Telegram chat id of a private chat (a positive int). Widgets are refused in groups."
+          },
+          "html": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The whole widget as one self-contained HTML document: inline <style> and <script>, data baked in. At most 32768 bytes, and at most 4096 bytes after zlib compression."
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "Plain-text caption under the widget (1–1024 chars). Shown instead of the widget by apps that can't render one, so say what it shows."
+          },
+          "height": {
+            "default": null,
+            "description": "Optional fixed height in pixels (50–600). Omit to fit the content.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 600
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reply_to_message_id": {
+            "default": null,
+            "description": "Optional. Quote-reply the widget to this message id; omit for a standalone send.",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "chat_id",
+          "html",
+          "caption"
+        ]
+      }
+    },
+    {
       "name": "telegram_stop_poll",
       "description": "Close an open Telegram poll early and return the final vote tallies. Use the chat_id and message_id returned by the telegram_create_poll that created it. The poll stops accepting votes immediately.",
       "inputSchema": {

@@ -1,12 +1,12 @@
 import { autoRetry } from '@grammyjs/auto-retry';
 import { apiThrottler } from '@grammyjs/transformer-throttler';
 import { Bot, type Transformer } from 'grammy';
-import type { UserFromGetMe } from 'grammy/types';
+import type { BotFullInfo } from 'grammy/types';
 
 export interface BotOptions {
   /** Replaces the HTTP layer (tests install a fake Bot API here). */
   network?: Transformer | undefined;
-  botInfo?: UserFromGetMe | undefined;
+  botInfo?: BotFullInfo | undefined;
 }
 
 /**
