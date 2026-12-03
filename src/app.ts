@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Bot, Transformer } from 'grammy';
-import type { UserFromGetMe } from 'grammy/types';
+import type { BotFullInfo } from 'grammy/types';
 
 import { AgentApproval, APPROVAL_BUTTON } from './agents/approval.ts';
 import { AgentServer } from './agents/server.ts';
@@ -53,7 +53,7 @@ export interface AppOptions {
   telegram?: Transformer | undefined;
   /** Test seam: replaces the download of Telegram-hosted attachment files. */
   download?: ((url: string, dest: string) => Promise<void>) | undefined;
-  botInfo?: UserFromGetMe | undefined;
+  botInfo?: BotFullInfo | undefined;
   /** Something unrecoverable happened (e.g. Claude Code's crash budget is spent): exit non-zero. */
   onFatal(reason: string): void;
   /** The owner sent `/kill`: shut down cleanly, exit code 0. */

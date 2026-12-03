@@ -24,6 +24,7 @@ import { sendPhotoTool } from './telegram/photo.ts';
 import { createPollTool, stopPollTool } from './telegram/poll.ts';
 import { addReactionTool } from './telegram/reaction.ts';
 import { replyToMessageTool, sendMessageTool } from './telegram/send.ts';
+import { sendWidgetTool } from './telegram/widget.ts';
 import { timeNowTool } from './time.ts';
 
 /**
@@ -115,6 +116,7 @@ function telegramTools(ctx: ToolContext): Tool[] {
     sendMessageTool(ctx),
     sendMemoryDocumentTool(ctx, ctx.memory),
     sendPhotoTool(ctx, ctx.renders),
+    sendWidgetTool(ctx),
     stopPollTool(ctx),
   ];
 }
