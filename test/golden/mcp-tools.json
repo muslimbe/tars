@@ -536,7 +536,7 @@
     },
     {
       "name": "reminder_cancel",
-      "description": "Cancel a pending reminder by id (get ids from reminder_list). Auto-seeded mandatory reminders (e.g. the self-reflection loop) cannot be cancelled through this tool — attempts are refused and the reminder continues to fire on schedule.",
+      "description": "Cancel a reminder by id (from reminder_list, or the id on the `<reminder>` you are handling: cancelling it from its own turn stops a recurring one for good). Auto-seeded mandatory reminders (e.g. the self-reflection loop) cannot be cancelled through this tool — attempts are refused and the reminder continues to fire on schedule.",
       "inputSchema": {
         "type": "object",
         "properties": {

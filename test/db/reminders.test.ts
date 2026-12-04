@@ -67,6 +67,7 @@ describe('reminders table: the delivery claim', () => {
     claimReminder(db, id);
     revertReminder(db, id);
     expect(fetchDueReminders(db, NOW).map((r) => r.id)).toEqual([id]);
+    claimReminder(db, id);
     markReminderSent(db, id);
     revertReminder(db, id);
     expect(status(id)).toBe('sent');
@@ -108,14 +109,28 @@ describe('reminders table: the delivery claim', () => {
 });
 
 describe('reminders table: listing and cancelling', () => {
-  it('cancels only pending rows', () => {
+  it('cancels pending and in-flight rows, never sent ones', () => {
     const { db, insert, status } = setup();
     const [pending, inFlight, sent] = [insert(), insert(), insert()];
     claimReminder(db, inFlight);
+    claimReminder(db, sent);
     markReminderSent(db, sent);
-    expect([cancelReminder(db, pending), cancelReminder(db, inFlight), cancelReminder(db, sent), cancelReminder(db, 999)]).toEqual([true, false, false, false]);
-    expect([status(pending), status(inFlight), status(sent)]).toEqual(['cancelled', 'processing', 'sent']);
+    expect([cancelReminder(db, pending), cancelReminder(db, inFlight), cancelReminder(db, sent), cancelReminder(db, 999)]).toEqual([true, true, false, false]);
+    expect([status(pending), status(inFlight), status(sent)]).toEqual(['cancelled', 'cancelled', 'sent']);
     expect(cancelReminder(db, pending)).toBe(false);
+  });
+
+  it('keeps a reminder cancelled from its own turn cancelled once that turn ends', () => {
+    const { db, insert, status } = setup();
+    const [recurring, oneShot, failed] = [insert({ cronExpr: '0 * * * *' }), insert(), insert()];
+    for (const id of [recurring, oneShot, failed]) {
+      claimReminder(db, id);
+      cancelReminder(db, id);
+    }
+    advanceRecurringReminder(db, recurring, '2100-06-18 00:00:00');
+    markReminderSent(db, oneShot);
+    revertReminder(db, failed);
+    expect([status(recurring), status(oneShot), status(failed)]).toEqual(['cancelled', 'cancelled', 'cancelled']);
   });
 
   it('lists a chat\'s pending rows by trigger time; in-flight ones are hidden', () => {
