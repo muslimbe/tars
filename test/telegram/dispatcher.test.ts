@@ -184,10 +184,17 @@ describe('dispatcher', () => {
     expect(t.db.prepare('SELECT reactions FROM messages').pluck().get()).toBe('{"❤️":[111]}');
   });
 
-  it('forwards every group message from an allowed chat, bots included', async () => {
+  it("drops other bots' messages, in groups and DMs, but keeps an anonymous admin's", async () => {
     const t = setup();
-    await t.bot.handleUpdate({ update_id: 70, message: { message_id: 5, date: 1, chat: { id: -100, type: 'supergroup', title: 'G' }, from: { id: 999_000, is_bot: true, first_name: 'Bot' }, text: 'beep' } });
-    expect(t.submitted.map((m) => m.text)).toEqual(['beep']);
+    const group = { id: -100, type: 'supergroup' as const, title: 'G' };
+    const bot = { id: 999_000, is_bot: true, first_name: 'Bot' };
+    await t.bot.handleUpdate({ update_id: 70, message: { message_id: 5, date: 1, chat: group, from: bot, text: 'beep' } });
+    await t.bot.handleUpdate({ update_id: 71, message: { message_id: 6, date: 1, chat: { id: 999_000, type: 'private' as const, first_name: 'Bot' }, from: bot, text: 'beep in DM' } });
+    const anonymous = { id: 1_087_968_824, is_bot: true, first_name: 'Group' };
+    await t.bot.handleUpdate({ update_id: 72, message: { message_id: 7, date: 1, chat: group, from: anonymous, sender_chat: group, text: 'from an anonymous admin' } });
+    expect(t.submitted.map((m) => m.text)).toEqual(['from an anonymous admin']);
+    expect(t.rows('messages')).toHaveLength(1);
+    expect(t.log.text()).toContain('from a bot — dropping chat=-100 msg=5');
   });
 
   it('keeps only group messages for the bot, the owner or their extra addressees when told to, and never stores the rest', async () => {
