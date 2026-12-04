@@ -59,6 +59,20 @@ describe('the owner\'s chats through Telegram Business', () => {
     expect(t.telegram.sent('getBusinessConnection')).toHaveLength(1);
   });
 
+  it("wakes the bot in the owner's DM on a new message from a wake chat, and on nothing else", async () => {
+    const t = await started({ TARS_BUSINESS_WAKE_CHATS: '50' });
+    t.connect('conn-1', OWNER);
+    t.business('conn-1', { is_bot: false, ...OWNER }, 'my own message', 1);
+    t.telegram.push({ edited_business_message: { message_id: 1, business_connection_id: 'conn-1', date: 1_764_492_000, edit_date: 1_764_492_100, chat: t.chat, from: AZIZ, text: 'an edit' } } as never);
+    t.business('conn-1', AZIZ, 'Karta: -120 000 <b>Korzinka</b>', 2);
+
+    const wake = await until(() => t.claudeLog().find((e) => e.kind === 'stdin' && e.line?.includes('owner_chat')) as { line: string } | undefined);
+    expect(wake.line).toContain('<owner_chat chat_id=\\"50\\" name=\\"Aziz\\" time=\\"2025-11-30T08:40:00.000Z\\">Karta: -120 000 &lt;b&gt;Korzinka&lt;/b&gt;</owner_chat>');
+    expect(t.claudeLog().filter((e) => e.kind === 'stdin' && e.line?.includes('owner_chat'))).toHaveLength(1);
+    expect(wake.line).not.toContain('my own message');
+    expect(t.log.text()).toContain('business wake chat=50 msg=2');
+  });
+
   it('refuses a turn that also carries someone else\'s message', async () => {
     const t = await started({ TARS_DEBOUNCE_MS: '300' }, { policy: 'allowlist', allowed_users: [STRANGER.id], allowed_chats: [] });
     t.connect('conn-1', OWNER);

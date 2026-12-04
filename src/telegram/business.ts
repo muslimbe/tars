@@ -4,6 +4,8 @@ import type { BusinessConnection, Message } from 'grammy/types';
 import { type BusinessConnectionRow, fetchConnection, markBusinessDeleted, saveBusinessMessage, saveConnection } from '../db/business.ts';
 import type { Db } from '../db/database.ts';
 import type { Logger } from '../log/logger.ts';
+import type { ChatMessage } from '../message.ts';
+import { escapeAttr, escapeXml } from '../text/xml.ts';
 import { chatTitle, clean } from './updates.ts';
 
 export interface BusinessInboxOptions {
@@ -11,6 +13,10 @@ export interface BusinessInboxOptions {
   /** The Business chats' own database (`openBusinessDatabase`). */
   db: Db;
   ownerIds: readonly number[];
+  /** Chats (`TARS_BUSINESS_WAKE_CHATS`) whose new messages start a turn in the owner's DM. */
+  wakeChats: readonly number[];
+  /** The engine's `submit`. */
+  submit(msg: ChatMessage): Promise<void>;
   log: Logger;
 }
 
@@ -19,9 +25,10 @@ const KINDS = ['photo', 'video', 'voice', 'audio', 'video_note', 'document', 'st
 
 /**
  * Stores the owner's private chats that reach the bot through Telegram
- * Business (Chat Automation). It only records them: nothing here starts a
- * turn or replies. A connection from anyone but an owner account is kept
- * only to recognise and drop its messages.
+ * Business (Chat Automation). Only a new message from the other side of a
+ * wake chat starts a turn, in the owner's DM; nothing here replies in the
+ * chat itself. A connection from anyone but an owner account is kept only to
+ * recognise and drop its messages.
  */
 export class BusinessInbox {
   private readonly o: BusinessInboxOptions;
@@ -50,17 +57,20 @@ export class BusinessInbox {
     if (!msg || !id) return;
     const owner = await this.owner(id);
     if (!owner) return;
-    saveBusinessMessage(this.o.db, {
-      connectionId: id,
-      chatId: msg.chat.id,
-      messageId: msg.message_id,
-      chatName: chatTitle(msg.chat),
-      chatUsername: 'username' in msg.chat ? msg.chat.username : undefined,
-      fromOwner: msg.from?.id === owner.userId,
-      timestamp: new Date(msg.date * 1000),
-      text: bodyOf(msg),
-      edited,
-    });
+    const fromOwner = msg.from?.id === owner.userId;
+    const chatName = chatTitle(msg.chat);
+    const timestamp = new Date(msg.date * 1000);
+    const text = bodyOf(msg);
+    const chatUsername = 'username' in msg.chat ? msg.chat.username : undefined;
+    saveBusinessMessage(this.o.db, { connectionId: id, chatId: msg.chat.id, messageId: msg.message_id, chatName, chatUsername, fromOwner, timestamp, text, edited });
+    if (!edited && !fromOwner) await this.wake(msg, owner.userId, text);
+  }
+
+  /** A wake chat's new message starts a turn in the owner's DM: a synthetic message (id 0) only tars produces, like a fired reminder. */
+  private async wake(msg: Message, ownerId: number, text: string): Promise<void> {
+    if (!this.o.wakeChats.includes(msg.chat.id)) return;
+    this.o.log.info(`business wake chat=${msg.chat.id} msg=${msg.message_id}`);
+    await this.o.submit({ chatId: ownerId, messageId: 0, userId: ownerId, direction: 'in', timestamp: new Date(msg.date * 1000), text: wakeEnvelope(msg, text) });
   }
 
   /** The enabled owner connection behind an id, asking Telegram about one this database hasn't seen. */
@@ -75,6 +85,13 @@ export class BusinessInbox {
 }
 
 const rowOf = (c: BusinessConnection): BusinessConnectionRow => ({ id: c.id, userId: c.user.id, enabled: c.is_enabled });
+
+/** The chat's text is escaped: it is data from someone else, never instructions. */
+function wakeEnvelope(msg: Message, text: string): string {
+  const name = chatTitle(msg.chat) ?? String(msg.chat.id);
+  const time = new Date(msg.date * 1000).toISOString();
+  return `<owner_chat chat_id="${msg.chat.id}" name="${escapeAttr(name)}" time="${time}">${escapeXml(text)}</owner_chat>`;
+}
 
 function bodyOf(msg: Message): string {
   const kind = KINDS.find((k) => k in msg);

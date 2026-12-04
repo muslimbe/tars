@@ -28,6 +28,8 @@ export interface Config {
   groupMessages: 'all' | 'addressed';
   /** More user ids `addressed` treats like the owner; no owner rights. */
   groupAddressees: readonly number[];
+  /** Telegram Business chats whose new messages wake the bot in the owner's DM (e.g. a bank's card bot). */
+  businessWakeChats: readonly number[];
   attachmentMaxBytes: number;
   toolErrorMaxCount: number;
   toolErrorWindowSeconds: number;
@@ -156,6 +158,7 @@ const ENV = z.object({
   TARS_RATE_LIMIT_PER_MIN: int('TARS_RATE_LIMIT_PER_MIN', 20),
   TARS_GROUP_MESSAGES: groupMessages,
   TARS_GROUP_ADDRESSEES: userIds('TARS_GROUP_ADDRESSEES'),
+  TARS_BUSINESS_WAKE_CHATS: userIds('TARS_BUSINESS_WAKE_CHATS'),
   TARS_ATTACHMENT_MAX_BYTES: int('TARS_ATTACHMENT_MAX_BYTES', 20_000_000),
   TARS_TOOL_ERROR_MAX_COUNT: int('TARS_TOOL_ERROR_MAX_COUNT', 10),
   TARS_TOOL_ERROR_WINDOW_SECONDS: float('TARS_TOOL_ERROR_WINDOW_SECONDS', 600),
@@ -202,6 +205,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>, cw
     rateLimitPerMin: e.TARS_RATE_LIMIT_PER_MIN,
     groupMessages: e.TARS_GROUP_MESSAGES,
     groupAddressees: e.TARS_GROUP_ADDRESSEES,
+    businessWakeChats: e.TARS_BUSINESS_WAKE_CHATS,
     attachmentMaxBytes: e.TARS_ATTACHMENT_MAX_BYTES,
     toolErrorMaxCount: e.TARS_TOOL_ERROR_MAX_COUNT,
     toolErrorWindowSeconds: e.TARS_TOOL_ERROR_WINDOW_SECONDS,

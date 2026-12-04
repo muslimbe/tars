@@ -124,9 +124,7 @@ export class App {
     prepareReminders(r.db, this.config, this.log);
     r.bot = createBot(this.config.telegramBotToken, { network: this.o.telegram, botInfo: this.o.botInfo });
     await r.bot.init();
-    // Before the dispatcher's handlers, so Business messages never reach them.
     r.businessDb = openBusinessDatabase(this.config.businessDbPath, this.log.child('db'));
-    new BusinessInbox({ bot: r.bot, db: r.businessDb, ownerIds: this.config.ownerIds, log: this.log.child('business') });
     const browserLog = this.log.child('browser');
     r.browser = new BrowserManager({ headless: this.config.browserHeadless, log: browserLog });
     r.browserSession = new BrowserSession({ manager: r.browser, log: browserLog });
@@ -135,11 +133,13 @@ export class App {
     // Warm Chromium in the background; a failure is logged and the first use retries.
     void r.browser.warm();
     r.worker = await this.startWorker(r.plugins, r.mcp, r.stores);
-    r.engine = await this.startEngine(r.db, r.bot, r.worker);
+    const engine = (r.engine = await this.startEngine(r.db, r.bot, r.worker));
     r.reminders = new ReminderLoop({ db: r.db, engine: r.engine, log: this.log.child('reminder') });
     r.reminders.start();
     r.agentServer = await this.startAgentServer(r.db, r.engine);
     this.attachOwnerAlerts(r.bot, r.engine);
+    // Before the dispatcher's handlers, so Business messages never reach them.
+    new BusinessInbox({ bot: r.bot, db: r.businessDb, ownerIds: this.config.ownerIds, wakeChats: this.config.businessWakeChats, submit: (msg) => engine.submit(msg), log: this.log.child('business') });
     await this.startDispatcher(r.db, r.bot, r.engine);
     this.log.info('tars is live');
   }
