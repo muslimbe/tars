@@ -72,6 +72,7 @@ export class Dispatcher {
   private async route(ctx: Context): Promise<void> {
     const msg = ctx.message ?? ctx.editedMessage;
     if (!msg) return;
+    if (fromBot(msg)) return this.log.info(`from a bot — dropping chat=${msg.chat.id} msg=${msg.message_id}`);
     // Every bot has a username; the type leaves it optional.
     const command = commandOf(msg, ctx.me.username ?? '');
     if (command && (await this.o.commands(ctx, command))) return;
@@ -182,3 +183,10 @@ export class Dispatcher {
 
 /** Text, a caption, or a file the attachment step saves: what the message pipeline handles. */
 const hasContent = (msg: Message) => Boolean(msg.text || msg.caption || msg.photo?.length || msg.document || msg.voice || msg.audio || msg.video || msg.video_note);
+
+/**
+ * Bot-to-Bot mode lets other bots reach this one; answering them could loop
+ * forever. An anonymous group admin posts through a bot account on the
+ * group's behalf (`sender_chat`), so that one is a person and stays.
+ */
+const fromBot = (msg: Message): boolean => Boolean(msg.from?.is_bot && !msg.sender_chat);

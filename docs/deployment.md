@@ -191,7 +191,7 @@ With Telegram Premium, the owner can let the bot read his own private chats:
 
 tars stores what arrives in `data/business.db`, apart from `tars.db`, so `database_query` can't reach it. It never replies in those chats. The owner reads them by asking the bot in his DM ("what did Aziz write today?"), through `owner_chats_read`. Only private chats arrive, and only messages sent after the bot was connected. A connection made by anyone but an owner account is ignored.
 
-Chats with other bots (a bank's card bot, say) arrive only once **Bot-to-Bot Communication** is turned on for the bot in BotFather.
+Chats with other bots (a bank's card bot, say) arrive only once **Bot-to-Bot Communication** is turned on for the bot in BotFather. That doesn't make the bot talk to other bots: tars drops their messages in groups and DMs, so two bots can't answer each other forever. An anonymous group admin, who posts through a bot account, still counts as a person.
 
 To have the bot act as soon as a chat gets a message, list that chat in `TARS_BUSINESS_WAKE_CHATS`, e.g. `TARS_BUSINESS_WAKE_CHATS=915326936` for a card bot. Each new message from the other side starts a turn in the owner's DM as an `<owner_chat>` block; the bot does what the owner told it to do with that chat (log the expense, warn on a big payment), or tells him in one line. Other chats stay silent records.
 
