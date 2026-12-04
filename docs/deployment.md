@@ -99,6 +99,7 @@ Read once at boot (a variable already set in the environment wins over the file)
 | `TARS_RATE_LIMIT_PER_MIN` | `20` | DMs per minute from one user; groups and the owner aren't limited. |
 | `TARS_GROUP_MESSAGES` | `all` | `addressed`: a group message reaches Claude only if the owner wrote it, or it mentions or replies to the bot or the owner; the rest is dropped unstored. Needs privacy mode off in BotFather, or Telegram won't deliver the owner mentions. |
 | `TARS_GROUP_ADDRESSEES` | — | Comma-separated user ids that `addressed` treats like the owner, e.g. a colleague. They get no owner rights. |
+| `TARS_BUSINESS_WAKE_CHATS` | — | Comma-separated Telegram Business chat ids whose new messages wake the bot in the owner's DM. See [the owner's chats](#the-owners-chats-telegram-business). |
 | `TARS_ATTACHMENT_MAX_BYTES` | `20000000` | Largest inbound photo or document the bot will download. |
 | `TARS_BROWSER_HEADLESS` | `true` | `false` shows the browser window, for local debugging. |
 | `TARS_AGENT_TOKEN` | — | Turns on coding tasks for the agent on your computer ([agent.md](agent.md)). At least 32 characters, e.g. `openssl rand -hex 32`. |
@@ -188,7 +189,11 @@ With Telegram Premium, the owner can let the bot read his own private chats:
 1. In BotFather: `/mybots` → the bot → **Bot Settings** → **Business Mode** → **Turn on**.
 2. In Telegram: **Settings** → **Telegram Business** → **Chat Automation** (Secretary Mode), add the bot, and pick the chats.
 
-tars stores what arrives in `data/business.db`, apart from `tars.db`, so `database_query` can't reach it. It only records: nothing starts a turn or replies. The owner reads it by asking the bot in his DM ("what did Aziz write today?"), through `owner_chats_read`. Only private chats arrive, and only messages sent after the bot was connected. A connection made by anyone but an owner account is ignored.
+tars stores what arrives in `data/business.db`, apart from `tars.db`, so `database_query` can't reach it. It never replies in those chats. The owner reads them by asking the bot in his DM ("what did Aziz write today?"), through `owner_chats_read`. Only private chats arrive, and only messages sent after the bot was connected. A connection made by anyone but an owner account is ignored.
+
+Chats with other bots (a bank's card bot, say) arrive only once **Bot-to-Bot Communication** is turned on for the bot in BotFather.
+
+To have the bot act as soon as a chat gets a message, list that chat in `TARS_BUSINESS_WAKE_CHATS`, e.g. `TARS_BUSINESS_WAKE_CHATS=915326936` for a card bot. Each new message from the other side starts a turn in the owner's DM as an `<owner_chat>` block; the bot does what the owner told it to do with that chat (log the expense, warn on a big payment), or tells him in one line. Other chats stay silent records.
 
 ## On a server
 
