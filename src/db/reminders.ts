@@ -53,18 +53,22 @@ export function resetStuckReminders(db: Db): number {
   return db.prepare("UPDATE reminders SET status = 'pending' WHERE status = 'processing'").run().changes;
 }
 
+/** A delivered one-shot is closed, unless its own turn cancelled it. */
 export function markReminderSent(db: Db, id: number): void {
-  db.prepare("UPDATE reminders SET status = 'sent' WHERE id = ?").run(id);
+  db.prepare("UPDATE reminders SET status = 'sent' WHERE id = ? AND status = 'processing'").run(id);
 }
 
-/** A delivered recurring reminder waits, pending, for its next slot. */
+/** A delivered recurring reminder waits, pending, for its next slot, unless its own turn cancelled it. */
 export function advanceRecurringReminder(db: Db, id: number, nextTriggerAt: string): void {
-  db.prepare("UPDATE reminders SET trigger_at = ?, status = 'pending' WHERE id = ?").run(nextTriggerAt, id);
+  db.prepare("UPDATE reminders SET trigger_at = ?, status = 'pending' WHERE id = ? AND status = 'processing'").run(nextTriggerAt, id);
 }
 
-/** Only a pending reminder can be cancelled; false otherwise (unknown, in flight, sent or cancelled). */
+/**
+ * Cancels a pending reminder, or one firing right now: a recurring reminder
+ * is often stopped from its own turn. False when unknown, sent or cancelled.
+ */
 export function cancelReminder(db: Db, id: number): boolean {
-  return db.prepare("UPDATE reminders SET status = 'cancelled' WHERE id = ? AND status = 'pending'").run(id).changes > 0;
+  return db.prepare("UPDATE reminders SET status = 'cancelled' WHERE id = ? AND status IN ('pending', 'processing')").run(id).changes > 0;
 }
 
 export function listPendingReminders(db: Db, chatId: number): ReminderRow[] {

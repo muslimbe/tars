@@ -55,7 +55,7 @@ export function reminderListTool(db: Db): Tool {
 export function reminderCancelTool(db: Db): Tool {
   return defineTool({
     name: 'reminder_cancel',
-    description: 'Cancel a pending reminder by id (get ids from reminder_list). Auto-seeded mandatory reminders (e.g. the self-reflection loop) cannot be cancelled through this tool — attempts are refused and the reminder continues to fire on schedule.',
+    description: 'Cancel a reminder by id (from reminder_list, or the id on the `<reminder>` you are handling: cancelling it from its own turn stops a recurring one for good). Auto-seeded mandatory reminders (e.g. the self-reflection loop) cannot be cancelled through this tool — attempts are refused and the reminder continues to fire on schedule.',
     args: z.object({ reminder_id: z.int().describe('Numeric id of the reminder to cancel, as shown by reminder_list.') }),
     run: ({ reminder_id: id }) => {
       const key = fetchReminder(db, id)?.auto_seed_key;

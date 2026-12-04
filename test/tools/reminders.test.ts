@@ -114,10 +114,11 @@ describe('reminder_list', () => {
 });
 
 describe('reminder_cancel', () => {
-  it('cancels a pending reminder, and only that', async () => {
+  it('cancels a pending reminder, never a sent one', async () => {
     const t = setup();
     const id = insertReminder(t.db, { chatId: 42, userId: 7, text: 'x', triggerAt: '2099-01-01 09:00:00', cronExpr: null });
     const sent = insertReminder(t.db, { chatId: 42, userId: 7, text: 'y', triggerAt: '2000-01-01 00:00:00', cronExpr: null });
+    claimReminder(t.db, sent);
     markReminderSent(t.db, sent);
     expect(await t.call(t.tools.cancel, { reminder_id: id })).toEqual({ content: `reminder #${id} cancelled` });
     for (const gone of [id, sent, 999]) {
